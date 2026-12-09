@@ -33,16 +33,16 @@ export async function queryInitialStatus(self: ModuleInstance): Promise<void> {
 		if (typeof modelResult.model !== 'string') {
 			throw new Error(`Unexpected model value: ${JSON.stringify(modelResult.model)}`)
 		}
-		const varModel = modelResult.model.replace(/\s+/g, '')
-		self.log('debug', `Device model: ${varModel}`)
+		const deviceModel = modelResult.model.replace(/\s+/g, '')
+		self.log('debug', `Device model: ${deviceModel}`)
 
 		// Query device firmware version
 		const versionResult = getResponseResult(await queryJson(self, 'Misc:Version:Get'), 'misc:version:get')
 		if (!isJsonObject(versionResult.version) || typeof versionResult.version.master !== 'string') {
 			throw new Error(`Unexpected master version value: ${JSON.stringify(versionResult.version)}`)
 		}
-		const varVersion = versionResult.version.master.replace(/\s+/g, '')
-		self.log('debug', `Firmware version: ${varVersion}`)
+		const deviceVersion = versionResult.version.master.replace(/\s+/g, '')
+		self.log('debug', `Firmware version: ${deviceVersion}`)
 
 		// Query device hostname
 		const hostnameResult = getResponseResult(await queryJson(self, 'GetHostName'), 'gethostname')
@@ -55,19 +55,14 @@ export async function queryInitialStatus(self: ModuleInstance): Promise<void> {
 		const inputStatesPattern =
 			/^\[\s*USB-C\s*:\s*(true|false)\s*,\s*DisplayPort\s*:\s*(true|false)\s*,\s*HDMI 3\s*:\s*(true|false)\s*,\s*HDMI 4\s*:\s*(true|false)\s*,\s*BYOD\s*:\s*(true|false)\s*\]$/i
 		self.sendCommand('GetInputStates')
-		const line = await (self as any).waitForLine(inputStatesPattern, 3000)
-		const inputStateMatch = inputStatesPattern.exec(line)
+		const inputStateResponse = await self.waitForLine(inputStatesPattern, 3000)
+		const inputStateMatch = inputStatesPattern.exec(inputStateResponse)
 		if (!inputStateMatch) {
-			self.log('warn', `Unexpected input status response: ${line}`)
+			self.log('warn', `Unexpected input status response: ${inputStateResponse}`)
 			return
 		}
 		const inputStates = inputStateMatch.slice(1).map((state) => state.toLowerCase() === 'true')
 		const inputNames = ['USB-C', 'DisplayPort', 'HDMI 3', 'HDMI 4', 'BYOD']
-		const varInput1State = inputStates[0] ? 'connected' : 'not-connected'
-		const varInput2State = inputStates[1] ? 'connected' : 'not-connected'
-		const varInput3State = inputStates[2] ? 'connected' : 'not-connected'
-		const varInput4State = inputStates[3] ? 'connected' : 'not-connected'
-		const varInput5State = inputStates[4] ? 'connected' : 'not-connected'
 		for (let input = 0; input < inputStates.length; input++) {
 			self.log(
 				'info',
@@ -80,28 +75,28 @@ export async function queryInitialStatus(self: ModuleInstance): Promise<void> {
 		const inputValue = displayInputResult.input
 		const inputIndex =
 			typeof inputValue === 'number' || typeof inputValue === 'string' ? Number(inputValue) : Number.NaN
-		const varRoute =
+		const varOutput =
 			typeof inputValue === 'string' && inputValue.trim().toLowerCase() === 'unknown'
 				? 'unknown'
 				: String(inputIndex + 1)
-		if (varRoute !== 'unknown' && (!Number.isInteger(inputIndex) || inputIndex < 0 || inputIndex > 4)) {
+		if (varOutput !== 'unknown' && (!Number.isInteger(inputIndex) || inputIndex < 0 || inputIndex > 4)) {
 			throw new Error(`Unexpected active input: ${displayInputResult.input}`)
 		}
 		const byodType = typeof displayInputResult.type === 'string' ? displayInputResult.type : 'unknown'
 
 		// Update variables with retrieved values
 		self.setVariableValues({
-			deviceModel: String(varModel),
-			deviceVersion: String(varVersion),
+			deviceModel,
+			deviceVersion,
 			byodType,
 			hostname,
-			input1Connected: varInput1State,
-			input2Connected: varInput2State,
-			input3Connected: varInput3State,
-			input4Connected: varInput4State,
-			input5Connected: varInput5State,
-			routeOutput1: varRoute,
-			routeOutput2: varRoute,
+			input1Connected: inputStates[0] ? 'connected' : 'not-connected',
+			input2Connected: inputStates[1] ? 'connected' : 'not-connected',
+			input3Connected: inputStates[2] ? 'connected' : 'not-connected',
+			input4Connected: inputStates[3] ? 'connected' : 'not-connected',
+			input5Connected: inputStates[4] ? 'connected' : 'not-connected',
+			routeOutput1: varOutput, // this seems wrong?
+			routeOutput2: varOutput, // need to investigate further
 		})
 
 		self.log('info', 'Initial MS52W status query complete, variables updated.')

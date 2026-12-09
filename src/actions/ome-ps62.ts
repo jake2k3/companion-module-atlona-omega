@@ -16,11 +16,12 @@ export type ActionsSchema = {
 	}
 	RS232zone: { options: { port: 'C' | '1' | '2' | '3'; command: string; lineEnding: '\x0D' | '\x0A' | '\x0D\x0A' } }
 	setMono: { options: { output: '1' | '2'; mode: 'on' | 'off' } }
+	// SwitchMode: { options: { mode: 'mirror' | 'matrix' } }
 	unlock: { options: Record<string, never> }
 	USBHostLogic: { options: { mode: 'follow usb' | 'follow video' | 'manual' } }
 	USBHostRoute: { options: { host: '1' | '2' | '3' | '4' | '5' | '6' } }
 	VOUT: { options: { output: '1' | '2' | '3' | '4'; volume: number; mute: boolean } }
-	// xYAVxZ: { options: { input: '1' | '2' | '3'; output: '1' | '2' } } */
+	xYAVxZ: { options: { input: '0' | '1' | '2' | '3' | '4' | '5' | '6'; output: '1' | '2' } }
 
 	// The following actions are "Get Status" commands, only necessary for troubleshooting
 	blink_status: { options: Record<string, never> }
@@ -689,6 +690,62 @@ export function UpdateActions(self: ModuleInstance): void {
 					else self.log('warn', `Unknown output ${output}, cannot set variable value.`)
 				} catch (err: any) {
 					self.log('error', `Failed to set audio output volume: ${err?.message ?? err}`)
+				}
+			},
+		},
+		xYAVxZ: {
+			name: 'XY Routing',
+			description: 'Sets which input (1-6) is patched to which output (1-2).',
+			options: [
+				{
+					id: 'input',
+					type: 'dropdown',
+					label: 'Input',
+					default: '1',
+					choices: [
+						{ id: '0', label: 'A/V Mute' },
+						{ id: '1', label: '1- HDBaseT In 1' },
+						{ id: '2', label: '2- HDBaseT In 2' },
+						{ id: '3', label: '3 - HDMI 3' },
+						{ id: '4', label: '4 - HDMI 4' },
+						{ id: '5', label: '5 - HDMI 5' },
+						{ id: '6', label: '6 - USB-C' },
+					],
+				},
+				{
+					id: 'output',
+					type: 'dropdown',
+					label: 'Output',
+					default: '1',
+					choices: [
+						{ id: '1', label: 'HDBaseT Out 1' },
+						{ id: '2', label: 'HDMI Out 2' },
+					],
+				},
+			],
+			callback: async (action) => {
+				try {
+					const input = action.options.input
+					const output = action.options.output
+					const names: Record<string, string> = {
+						'0': 'A/V Mute',
+						'1': 'HDBaseT In 1',
+						'2': 'HDBaseT In 2',
+						'3': 'HDMI 3',
+						'4': 'HDMI 4',
+						'5': 'HDMI 5',
+						'6': 'USB-C',
+					}
+
+					if (!/^[1-4]$/.test(input) || !/^[1-2]$/.test(output)) {
+						self.log('warn', `Invalid input/output selection: ${input}/${output}`)
+						return
+					}
+
+					self.log('info', `Routing Input ${input} (${names[input]}) to Output ${output}`)
+					self.sendCommand(`x${input}AVx${output}`)
+				} catch (err: any) {
+					self.log('error', `Failed to set routing: ${err?.message ?? err}`)
 				}
 			},
 		},

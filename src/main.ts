@@ -90,6 +90,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		this.config = config
 		this.secrets = secrets
 		this.updateActions()
+		this.updateFeedbacks()
 		this.updateVariableDefinitions()
 		this.initConnection()
 	}

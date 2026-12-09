@@ -76,20 +76,20 @@ export async function queryInitialStatus(self: ModuleInstance): Promise<void> {
 		const audioOut2Mono = queryAudioOut2Mono.trim() === 'SetMono2 on' ? 'on' : 'off'
 
 		// Query device I/O routing
-		const promiseRoute1 = self.waitForLine(/^x([1-6])AVx1$/i, 3000)
-		const promiseRoute2 = self.waitForLine(/^x([1-6])AVx2$/i, 3000)
+		const promiseRoute1 = self.waitForLine(/^x([0-6])AVx1$/i, 3000)
+		const promiseRoute2 = self.waitForLine(/^x([0-6])AVx2$/i, 3000)
 		self.sendCommand('Status')
 
 		const queryRouting1 = await promiseRoute1
 		const queryRouting2 = await promiseRoute2
 
-		const routeOutputMatch1 = queryRouting1.match(/^x([1-6])AVx1$/i)
+		const routeOutputMatch1 = queryRouting1.match(/^x([0-6])AVx1$/i)
 		if (!routeOutputMatch1) {
 			self.log('warn', `Unexpected XY routing response: ${queryRouting1}`)
 			return
 		}
 
-		const routeOutputMatch2 = queryRouting2.match(/^x([1-6])AVx2$/i)
+		const routeOutputMatch2 = queryRouting2.match(/^x([0-6])AVx2$/i)
 		if (!routeOutputMatch2) {
 			self.log('warn', `Unexpected XY routing response: ${queryRouting2}`)
 			return
@@ -221,12 +221,12 @@ export async function queryInitialStatus(self: ModuleInstance): Promise<void> {
 			deviceVersion,
 			audioOut1Mono,
 			audioOut2Mono,
-			input1Connected: inputMatch[1] === '1' ? 'connected' : 'not-connected',
-			input2Connected: inputMatch[2] === '1' ? 'connected' : 'not-connected',
-			input3Connected: inputMatch[3] === '1' ? 'connected' : 'not-connected',
-			input4Connected: inputMatch[4] === '1' ? 'connected' : 'not-connected',
-			input5Connected: inputMatch[5] === '1' ? 'connected' : 'not-connected',
-			input6Connected: inputMatch[6] === '1' ? 'connected' : 'not-connected',
+			input1Connected: inputMatch[1].charAt(0) === '1' ? 'connected' : 'not-connected',
+			input2Connected: inputMatch[1].charAt(1) === '1' ? 'connected' : 'not-connected',
+			input3Connected: inputMatch[1].charAt(2) === '1' ? 'connected' : 'not-connected',
+			input4Connected: inputMatch[1].charAt(3) === '1' ? 'connected' : 'not-connected',
+			input5Connected: inputMatch[1].charAt(4) === '1' ? 'connected' : 'not-connected',
+			input6Connected: inputMatch[1].charAt(5) === '1' ? 'connected' : 'not-connected',
 			output1Enabled: output1,
 			output2Enabled: output2,
 			routeOutput1: routeOutputMatch1 ? routeOutputMatch1[1] : '',
