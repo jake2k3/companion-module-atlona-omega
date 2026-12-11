@@ -9,6 +9,7 @@ export type ActionsSchema = {
 	pwoff: { options: Record<string, never> }
 	pwon: { options: Record<string, never> }
 	RS232zone: { options: { command: string; lineEnding: '\x0D' | '\x0A' | '\x0D\x0A' } }
+	// TrigCEC: { not sure how this one works yet }
 	unlock: { options: Record<string, never> }
 	VOUTMute: { options: { output: '1' | '2'; mode: 'on' | 'off' } }
 	xYAVxZ: { options: { input: '1' | '2' | '3'; output: '1' | '2' } }
@@ -20,6 +21,7 @@ export type ActionsSchema = {
 	lraud_status: { options: Record<string, never> }
 	power_status: { options: Record<string, never> }
 	VOUTMute_status: { options: Record<string, never> }
+	// System_sta: { options: Record<string, never> }
 
 	/*
     DispBtn     Sends a display control command when Control Type is set to RS-232 or IP (Control type and commands are set in the Web UI)
